@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advanced Dependent Clauses — TH/EN Interactive Exam (20Q)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Focus & accessibility helpers */
+    :focus-visible { outline: 3px solid #6366f1; outline-offset: 2px; }
+    .card { box-shadow: 0 10px 30px rgba(0,0,0,0.06); }
+    .gradient-bg { background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%); }
+    @media print {
+      .no-print { display: none !important; }
+      .print-block { display: block !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="gradient-bg text-gray-900">
+  <header class="sticky top-0 z-40 backdrop-blur bg-white/80 border-b">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight" id="title">Advanced Dependent Clauses – Selection Exam (20 Questions)</h1>
+        <p class="text-sm text-gray-600" id="subtitle">
+          Bilingual UI (TH/EN). This high‑stakes quiz helps select the top 25 students from ~2,000 candidates.
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="hidden md:block text-sm">
+          <span class="font-medium" id="timeLeftLabel">Time left</span>:
+          <span id="timeLabel">25:00</span>
+        </div>
+        <select id="langSelect" class="border rounded-lg px-2 py-1" aria-label="Language">
+          <option value="en">English</option>
+          <option value="th">ไทย</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-4 md:p-6">
+    <!-- Candidate Info and Controls -->
+    <section class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="md:col-span-2 bg-white/90 rounded-2xl card p-4">
+        <h2 class="font-semibold mb-3" id="candidateInfo">Candidate Information</h2>
+        <div class="grid md:grid-cols-3 gap-3">
+          <input id="name" class="border rounded-lg p-2" placeholder="Full Name" />
+          <input id="studentId" class="border rounded-lg p-2" placeholder="Student ID" />
+          <input id="school" class="border rounded-lg p-2" placeholder="School" />
+        </div>
+        <p class="text-sm text-gray-600 mt-3" id="instructions">
+          Read each item carefully. For MCQs, select one option. For Matching, choose the correct function from the dropdown. Submit before time runs out.
+        </p>
+      </div>
+
+      <div class="bg-white/90 rounded-2xl card p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="font-medium" id="modeLabel">Mode</span>
+          <div class="flex gap-2">
+            <button id="btnModeExam" class="px-3 py-1 rounded-full text-sm bg-indigo-600 text-white">Exam</button>
+            <button id="btnModePractice" class="px-3 py-1 rounded-full text-sm bg-gray-100">Practice</button>
+            <button id="btnModeReview" class="px-3 py-1 rounded-full text-sm bg-gray-100">Review</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <label class="text-sm" for="minutes" id="timerLabel">Timer (minutes)</label>
+          <input id="minutes" type="number" min="5" max="120" value="25" class="w-24 border rounded-lg p-1" />
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap no-print">
+          <button id="btnStart" class="px-3 py-2 rounded-xl bg-green-600 text-white hover:bg-green-700">Start Exam</button>
+          <button id="btnPause" class="px-3 py-2 rounded-xl bg-yellow-500 text-white hover:bg-yellow-600">Pause</button>
+          <button id="btnReset" class="px-3 py-2 rounded-xl bg-gray-200 hover:bg-gray-300">Reset</button>
+        </div>
+
+        <div class="text-sm mt-1"><span class="font-medium" id="timeLeftLabel2">Time left</span>: <span id="timeLabel2">25:00</span></div>
+      </div>
+    </section>
+
+    <!-- Progress -->
+    <section class="bg-white/90 rounded-2xl card p-4 mb-6">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-3">
+          <span class="px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700" id="progressLabel">Progress</span>
+          <span class="text-sm text-gray-700"><span id="answeredCount">0</span> <span id="ofLabel">of</span> <span id="totalCount">20</span></span>
+        </div>
+        <div class="text-sm text-gray-600" id="statusMsg"></div>
+      </div>
+      <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-indigo-500 transition-all" style="width:0%"></div>
+      </div>
+    </section>
+
+    <!-- Questions container -->
+    <div id="questionsContainer"></div>
+
+    <!-- Pagination -->
+    <div class="flex items-center justify-between mt-6">
+      <button id="btnPrev" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40">Previous</button>
+      <div class="text-sm text-gray-600"><span id="pageLabel">Page</span> <span id="pageNow">1</span> / <span id="pageMax">4</span></div>
+      <button id="btnNext" class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 disabled:opacity-40">Next</button>
+    </div>
+
+    <!-- Submit + Result -->
+    <section class="mt-8 bg-white/90 rounded-2xl card p-5 border border-gray-100">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700" id="scoreLabel">Score</span>
+          <div class="text-xl font-bold"><span id="scoreText">— / 20</span></div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap no-print">
+          <button id="btnPrint" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200">Print Report</button>
+          <button id="btnExport" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200" disabled>Export CSV Result</button>
+          <button id="btnSubmit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50">Submit Answers</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-gray-500 mt-10 mb-6">
+      Designed for TH/EN bilingual programs in Thailand • Academic UI • Auto‑grading with explanations
+    </footer>
+  </main>
+
+  <script>
+    // i18n labels
+    const i18n = {
+      en: {
+        title: "Advanced Dependent Clauses – Selection Exam (20 Questions)",
+        subtitle: "Bilingual UI (TH/EN). This high‑stakes quiz helps select the top 25 students from ~2,000 candidates.",
+        candidateInfo: "Candidate Information",
+        name: "Full Name",
+        studentId: "Student ID",
+        school: "School",
+        language: "Language",
+        start: "Start Exam",
+        pause: "Pause",
+        reset: "Reset",
+        submit: "Submit Answers",
+        review: "Review",
+        practice: "Practice",
+        mode: "Mode",
+        timer: "Timer (minutes)",
+        timeLeft: "Time left",
+        section: "Section",
+        instructions: "Read each item carefully. For MCQs, select one option. For Matching, choose the correct function from the dropdown. Submit before time runs out.",
+        exportCSV: "Export CSV Result",
+        printReport: "Print Report",
+        score: "Score",
+        correct: "Correct",
+        incorrect: "Incorrect",
+        explanation: "Explanation",
+        yourAnswer: "Your answer",
+        correctAnswer: "Correct answer",
+        notAnswered: "Not answered",
+        progress: "Progress",
+        of: "of",
+        prev: "Previous",
+        next: "Next",
+        page: "Page",
+        allDone: "All questions answered. You can submit when ready.",
+        locked: "Submission locked (time elapsed).",
+      },
+      th: {
+        title: "แบบทดสอบประโยคย่อยขั้นสูง (20 ข้อ)",
+        subtitle: "ส่วนติดต่อสองภาษา (TH/EN) • แบบทดสอบเพื่อคัดเลือกนักเรียน 25 คนจากผู้เข้าสอบประมาณ 2,000 คน",
+        candidateInfo: "ข้อมูลผู้เข้าสอบ",
+        name: "ชื่อ–สกุล",
+        studentId: "รหัสนักเรียน",
+        school: "โรงเรียน",
+        language: "ภาษา",
+        start: "เริ่มทำข้อสอบ",
+        pause: "พักเวลา",
+        reset: "รีเซ็ต",
+        submit: "ส่งคำตอบ",
+        review: "โหมดทบทวน",
+        practice: "โหมดฝึกหัด",
+        mode: "โหมด",
+        timer: "กำหนดเวลา (นาที)",
+        timeLeft: "เวลาที่เหลือ",
+        section: "ส่วน",
+        instructions: "อ่านโจทย์อย่างละเอียด ข้อเลือกตอบให้เลือกเพียง 1 ตัวเลือก ส่วนจับคู่ให้เลือกหน้าที่ที่ถูกต้อง ส่งคำตอบก่อนหมดเวลา",
+        exportCSV: "ส่งออกผลลัพธ์เป็น CSV",
+        printReport: "พิมพ์รายงาน",
+        score: "คะแนน",
+        correct: "ถูก",
+        incorrect: "ผิด",
+        explanation: "คำอธิบาย",
+        yourAnswer: "คำตอบของคุณ",
+        correctAnswer: "คำตอบที่ถูกต้อง",
+        notAnswered: "ยังไม่ตอบ",
+        progress: "ความคืบหน้า",
+        of: "จาก",
+        prev: "ย้อนกลับ",
+        next: "ถัดไป",
+        page: "หน้า",
+        allDone: "ตอบครบทุกข้อแล้ว สามารถส่งคำตอบได้",
+        locked: "หมดเวลาและล็อกการส่งแล้ว",
+      }
+    };
+
+    // Questions (from user's paper) with answers + explanations
+    const QUESTIONS = [
+      // Q1–5 MCQ
+      {
+        id: 1,
+        type: "mcq",
+        section: "A",
+        stem: "Q1. What is the primary functional difference between a dependent clause and an independent clause, as defined in the lesson?",
+        options: [
+          "A. The independent clause lacks a subject and verb, while the dependent clause requires both.",
+          "B. The dependent clause must be joined to another clause and lacks a complete meaning, unlike the independent clause.",
+          "C. The independent clause always includes a preparatory 'it,' while the dependent clause never does.",
+          "D. The dependent clause exclusively uses \"what\" or \"that,\" while the independent clause relies on relative pronouns."
+        ],
+        answer: "B",
+        explanation: "A dependent clause cannot stand alone and lacks a complete meaning; an independent clause can stand alone with complete meaning."
+      },
+      {
+        id: 2, type: "mcq", section: "A",
+        stem: "Q2. Which of the following dependent clause types is explicitly noted as being structurally similar to, but functionally different from, a noun clause?",
+        options: [
+          "A. An identifying adjective clause.",
+          "B. An adverb clause showing condition.",
+          "C. A relative clause modifying a specific person.",
+          "D. A \"that clause,\" also called a complement."
+        ],
+        answer: "D",
+        explanation: "The 'that clause' (complement) is closest to a noun clause in structure but does not function as a noun."
+      },
+      {
+        id: 3, type: "mcq", section: "A",
+        stem: "Q3. If an adjective clause is removed from a sentence and the identity of the noun it modifies is still perfectly clear (e.g., a specific name), what punctuation must be used?",
+        options: [
+          "A. A semicolon is required before the clause.",
+          "B. The clause must be set off by a comma before and a comma or period after.",
+          "C. No punctuation should be used, as it is an identifying clause.",
+          "D. The clause must be introduced with the conjunction \"that.\""
+        ],
+        answer: "B",
+        explanation: "Non‑identifying adjective clauses add extra information and are set off with commas."
+      },
+      {
+        id: 4, type: "mcq", section: "A",
+        stem: "Q4. The conjunction \"what\" is unique among the introductory words for dependent clauses because it can only be used in which specific type of clause?",
+        options: [
+          "A. The object of a preposition in a noun clause.",
+          "B. A non-identifying adjective clause.",
+          "C. An adverb clause showing reason.",
+          "D. A \"that clause\" or complement."
+        ],
+        answer: "A",
+        explanation: "'What' is restricted to noun clauses; it does not introduce adjective or adverb clauses."
+      },
+      {
+        id: 5, type: "mcq", section: "A",
+        stem: "Q5. When an adverb clause is used in a sentence, what is its primary role, as described in the lesson?",
+        options: [
+          "A. To function as the direct object of the main verb, replacing a noun.",
+          "B. To modify a noun that comes immediately before it.",
+          "C. To function like an adverb, showing a specific relationship (e.g., contrast, reason, time) between clauses.",
+          "D. To introduce a preparatory 'it' and position the subject later in the sentence."
+        ],
+        answer: "C",
+        explanation: "Adverb clauses work like adverbs to show relationships such as time, contrast, condition, and reason."
+      },
+      // Q6–10 True/False as MCQ
+      {
+        id: 6, type: "mcq", section: "B",
+        stem: "Q6. True or False: In a noun clause acting as the object of a verb, the conjunction \"that\" can often be omitted if the sentence remains clear, as \"that\" serves no purpose beyond introducing the clause.",
+        options: [
+          "A. True, but only if the noun clause is very short.",
+          "B. False, \"that\" is always required for grammatical completeness.",
+          "C. True, \"that\" can be removed if the meaning is clear because its function is only introductory.",
+          "D. False, removing \"that\" would convert the noun clause into a \"that clause.\""
+        ],
+        answer: "C",
+        explanation: "\"That\" often serves only to introduce the clause and may be omitted when the meaning remains clear."
+      },
+      {
+        id: 7, type: "mcq", section: "B",
+        stem: "Q7. True or False: If an adjective clause is acting as the subject of the clause itself (e.g., using 'who'), the relative pronoun can always be removed.",
+        options: [
+          "A. True, because the subject is always identifiable in context.",
+          "B. False, the relative pronoun cannot be taken out if it is also the subject of the clause.",
+          "C. True, but only if the sentence is simple and does not contain any other dependent clauses.",
+          "D. False, relative pronouns must only be removed in adverb clauses."
+        ],
+        answer: "B",
+        explanation: "When the relative pronoun is the clause's subject, it cannot be omitted."
+      },
+      {
+        id: 8, type: "mcq", section: "B",
+        stem: "Q8. True or False: When an adverb clause precedes the independent clause, a comma should always separate the two clauses.",
+        options: [
+          "A. True, a comma is typically used when the adverb clause precedes the independent clause.",
+          "B. False, commas are only used to separate non-identifying adjective clauses.",
+          "C. True, but only if the adverb clause is showing a relationship of contrast.",
+          "D. False, adverb clauses never use commas, regardless of placement."
+        ],
+        answer: "A",
+        explanation: "Standard punctuation places a comma after a fronted adverb clause (e.g., \"Although he practiced every day, ...\")."
+      },
+      {
+        id: 9, type: "mcq", section: "B",
+        stem: "Q9. True or False: In formal writing, using a long noun clause as the subject of a sentence is often avoided because the structure is considered awkward, prompting the use of a preparatory 'it.'",
+        options: [
+          "A. False, long noun clauses are highly encouraged as subjects in formal writing for precision.",
+          "B. True, the 'preparatory it' is used to make the subject less awkward by placing the long noun clause later.",
+          "C. False, the preparatory 'it' is only used before non-identifying adjective clauses.",
+          "D. True, but this applies only to noun clauses introduced by \"what,\" not \"that.\""
+        ],
+        answer: "B",
+        explanation: "Writers use preparatory 'it' to avoid clumsy subjects formed by long noun clauses."
+      },
+      {
+        id: 10, type: "mcq", section: "B",
+        stem: "Q10. True or False: Adverb clauses only show relationships of contrast, condition, reason, or time, and no other types of relationships are possible.",
+        options: [
+          "A. True, the source states only these four relationships are possible for adverb clauses.",
+          "B. False, the source states there are \"others as well,\" but only provides these four as examples.",
+          "C. True, because adverb clauses do not use conjunctions like \"who\" or \"which.\"",
+          "D. False, adverb clauses only show relationships of time or condition."
+        ],
+        answer: "B",
+        explanation: "The listed relationships are examples; adverb clauses can express others as well."
+      },
+      // Q11–15 Matching
+      {
+        id: 11, type: "match", section: "C",
+        stem: "Q11. \"I bought myself a motorcycle for my birthday, <b>which made my wife crazy</b>.\"",
+        matchPrompt: "Choose the function of the bold clause:",
+        options: [
+          "Non-Identifying Adjective Clause",
+          "Situational Adjective Clause",
+          "Adverb Clause showing reason",
+          "Noun Clause acting as object of the verb"
+        ],
+        answer: "Situational Adjective Clause",
+        explanation: "It modifies the entire preceding situation (buying the motorcycle), not just the nearest noun."
+      },
+      {
+        id: 12, type: "match", section: "C",
+        stem: "Q12. \"I don't worry about <b>what others think</b>.\"",
+        matchPrompt: "Choose the function of the bold clause:",
+        options: [
+          "Adverb Clause showing condition",
+          "Noun Clause acting as the subject complement",
+          "Noun Clause acting as the object of a preposition",
+          "Identifying Adjective Clause"
+        ],
+        answer: "Noun Clause acting as the object of a preposition",
+        explanation: "The clause follows 'about' and serves as its object."
+      },
+      {
+        id: 13, type: "match", section: "C",
+        stem: "Q13. \"<b>Although he practiced every day</b>, he didn't win.\"",
+        matchPrompt: "Choose the function of the bold clause:",
+        options: [
+          "Adverb Clause showing contrast",
+          "Noun Clause acting as the subject",
+          "Situational Adjective Clause",
+          "\"That Clause\" or Complement"
+        ],
+        answer: "Adverb Clause showing contrast",
+        explanation: "\"Although\" marks a contrast between expectation and outcome."
+      },
+      {
+        id: 14, type: "match", section: "C",
+        stem: "Q14. \"Tom isn't <b>what you would call friendly</b>.\"",
+        matchPrompt: "Choose the function of the bold clause:",
+        options: [
+          "Noun Clause acting as the object of a verb",
+          "Adverb Clause showing reason",
+          "Noun Clause acting as the subject complement",
+          "Adjective Clause modifying a specific person"
+        ],
+        answer: "Noun Clause acting as the subject complement",
+        explanation: "After a 'be' verb, the clause completes the meaning of the subject (subject complement)."
+      },
+      {
+        id: 15, type: "match", section: "C",
+        stem: "Q15. \"The girl <b>who sold me the car</b> said it was hers.\"",
+        matchPrompt: "Choose the function of the bold clause:",
+        options: [
+          "Identifying Adjective Clause",
+          "Non-Identifying Adjective Clause",
+          "Noun Clause acting as the object of a preposition",
+          "Adverb Clause showing time"
+        ],
+        answer: "Identifying Adjective Clause",
+        explanation: "It specifies which girl is meant; no commas are used."
+      },
+      // Q16–20 Analysis
+      {
+        id: 16, type: "mcq", section: "D",
+        stem: "Q16. Analyze: \"When my mother, who was only 18 when she had me, told me I should wait...\" Which element acts as the main verb modified by the initial adverb clause?",
+        options: [
+          "A. The non-identifying adjective clause 'who was only 18 when she had me.'",
+          "B. The second adverb clause 'when she had me.'",
+          "C. The independent clause's main verb 'told me.'",
+          "D. The embedded noun clause 'I should wait.'"
+        ],
+        answer: "C",
+        explanation: "The fronted adverb clause sets up timing for the main clause whose verb is 'told'."
+      },
+      {
+        id: 17, type: "mcq", section: "D",
+        stem: "Q17. The distinction between \"that\" vs \"which\": what is the correct rule for \"that\" when describing a thing?",
+        options: [
+          "A. \"That\" is used for non-identifying clauses and must be preceded by a comma.",
+          "B. \"That\" is used exclusively for non-identifying clauses and cannot be omitted.",
+          "C. \"That\" is used for identifying clauses (essential information) and must not use a comma.",
+          "D. \"That\" is used for situational clauses and must be followed by a comma."
+        ],
+        answer: "C",
+        explanation: "\"That\" introduces identifying (restrictive) clauses about things and does not take commas."
+      },
+      {
+        id: 18, type: "mcq", section: "D",
+        stem: "Q18. Consider: \"I knew she was really happy I met the right person.\" The final clause (\"I met the right person\") is a complement. What is its function here?",
+        options: [
+          "A. To act as the direct object of the verb \"knew,\" making it a noun clause.",
+          "B. To act as a subject complement to the subject \"she.\"",
+          "C. To complete the preceding idea of \"happiness,\" adding extra information without acting as a noun, adjective, or adverb.",
+          "D. To show the condition required for the independent clause's action."
+        ],
+        answer: "C",
+        explanation: "Here the complement finishes the idea rather than functioning as a pure noun/adjective/adverb."
+      },
+      {
+        id: 19, type: "mcq", section: "D",
+        stem: "Q19. How does the source differentiate a noun clause from a subject complement when both follow a \"be\" verb?",
+        options: [
+          "A. The noun clause follows a transitive verb, whereas the subject complement follows an intransitive verb.",
+          "B. The noun clause is the subject complement when it comes after a \"be\" verb and completes the meaning of the subject.",
+          "C. The noun clause is only used as a subject complement if it begins with the conjunction \"what.\"",
+          "D. A noun clause can be removed without affecting the core idea, whereas a subject complement is essential."
+        ],
+        answer: "B",
+        explanation: "After 'be', a noun-clause can function as subject complement by completing the subject's meaning."
+      },
+      {
+        id: 20, type: "mcq", section: "D",
+        stem: "Q20. In the complex sentence about the mother and Lucy, which clause carries the single, most important piece of information?",
+        options: [
+          "A. The first adverb clause: 'When my mother ... told me I should wait ...'",
+          "B. The independent clause: 'I knew she was really happy ...'",
+          "C. The non-identifying adjective clause: 'who was only 18 when she had me.'",
+          "D. The concluding 'that clause' or complement: 'I met the right person.'"
+        ],
+        answer: "B",
+        explanation: "The independent clause carries the main idea according to the lesson."
+      },
+    ];
+
+    // UI State
+    let lang = "en";
+    let mode = "exam"; // "exam" | "practice" | "review"
+    let running = false;
+    let locked = false;
+    let submitted = false;
+    let answers = {}; // { qid: "A" | "B" | ... or selected option string for matching }
+    let score = 0;
+    const perPage = 5;
+    let page = 0;
+    let remaining = 25 * 60;
+    let intervalId = null;
+
+    // DOM refs
+    const qsContainer = document.getElementById("questionsContainer");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const pageNow = document.getElementById("pageNow");
+    const pageMax = document.getElementById("pageMax");
+    const answeredCountEl = document.getElementById("answeredCount");
+    const totalCountEl = document.getElementById("totalCount");
+    const progressBar = document.getElementById("progressBar");
+    const statusMsg = document.getElementById("statusMsg");
+    const btnSubmit = document.getElementById("btnSubmit");
+    const btnExport = document.getElementById("btnExport");
+    const scoreText = document.getElementById("scoreText");
+    const btnPrint = document.getElementById("btnPrint");
+    const btnStart = document.getElementById("btnStart");
+    const btnPause = document.getElementById("btnPause");
+    const btnReset = document.getElementById("btnReset");
+    const minutesInput = document.getElementById("minutes");
+    const timeLabel = document.getElementById("timeLabel");
+    const timeLabel2 = document.getElementById("timeLabel2");
+    const langSelect = document.getElementById("langSelect");
+    const titleEl = document.getElementById("title");
+    const subtitleEl = document.getElementById("subtitle");
+    const candidateInfoEl = document.getElementById("candidateInfo");
+    const instructionsEl = document.getElementById("instructions");
+    const timeLeftLabel = document.getElementById("timeLeftLabel");
+    const timeLeftLabel2 = document.getElementById("timeLeftLabel2");
+    const progressLabel = document.getElementById("progressLabel");
+    const ofLabel = document.getElementById("ofLabel");
+    const btnModeExam = document.getElementById("btnModeExam");
+    const btnModePractice = document.getElementById("btnModePractice");
+    const btnModeReview = document.getElementById("btnModeReview");
+    const pageLabel = document.getElementById("pageLabel");
+
+    totalCountEl.textContent = QUESTIONS.length;
+    pageMax.textContent = Math.ceil(QUESTIONS.length / perPage);
+
+    // i18n switcher
+    function applyLang() {
+      const t = i18n[lang];
+      titleEl.textContent = t.title;
+      subtitleEl.textContent = t.subtitle;
+      candidateInfoEl.textContent = t.candidateInfo;
+      document.getElementById("name").placeholder = t.name;
+      document.getElementById("studentId").placeholder = t.studentId;
+      document.getElementById("school").placeholder = t.school;
+      instructionsEl.textContent = t.instructions;
+      document.getElementById("modeLabel").textContent = t.mode;
+      document.getElementById("timerLabel").textContent = t.timer;
+      timeLeftLabel.textContent = t.timeLeft;
+      timeLeftLabel2.textContent = t.timeLeft;
+      progressLabel.textContent = t.progress;
+      ofLabel.textContent = t.of;
+      btnPrev.textContent = t.prev;
+      btnNext.textContent = t.next;
+      pageLabel.textContent = t.page;
+      btnStart.textContent = t.start;
+      btnPause.textContent = t.pause;
+      btnReset.textContent = t.reset;
+      btnSubmit.textContent = t.submit;
+      btnExport.textContent = t.exportCSV;
+      btnPrint.textContent = t.printReport;
+      document.getElementById("scoreLabel").textContent = t.score;
+      document.getElementById("timeLeftLabel").textContent = t.timeLeft;
+      document.getElementById("timeLeftLabel2").textContent = t.timeLeft;
+      // Section pills are dynamic per question render
+      render();
+    }
+
+    // Timer
+    function setRemainingFromMinutes() {
+      if (!running && !submitted) {
+        const mins = Math.max(5, Math.min(120, Number(minutesInput.value || 25)));
+        remaining = mins * 60;
+        updateTimerLabels();
+      }
+    }
+    minutesInput.addEventListener("input", setRemainingFromMinutes);
+
+    function updateTimerLabels() {
+      const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+      const ss = String(remaining % 60).padStart(2, "0");
+      timeLabel.textContent = `${mm}:${ss}`;
+      timeLabel2.textContent = `${mm}:${ss}`;
+    }
+
+    function startTimer() {
+      if (running || submitted) return;
+      running = true;
+      intervalId = setInterval(() => {
+        if (remaining <= 0) {
+          clearInterval(intervalId);
+          intervalId = null;
+          running = false;
+          locked = true;
+          autoSubmit();
+          return;
+        }
+        remaining -= 1;
+        updateTimerLabels();
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      running = false;
+      if (intervalId) clearInterval(intervalId);
+      intervalId = null;
+    }
+
+    function resetAll() {
+      answers = {};
+      submitted = false;
+      locked = false;
+      score = 0;
+      running = false;
+      page = 0;
+      setRemainingFromMinutes();
+      scoreText.textContent = "— / 20";
+      statusMsg.textContent = "";
+      btnExport.disabled = true;
+      render();
+    }
+
+    function computeScore() {
+      let s = 0;
+      for (const q of QUESTIONS) {
+        const a = answers[q.id];
+        if (!a) continue;
+        if (q.type === "mcq" && a === q.answer) s += 1;
+        if (q.type === "match" && a === q.answer) s += 1;
+      }
+      return s;
+    }
+
+    function handleSubmit(auto=false) {
+      score = computeScore();
+      submitted = true;
+      running = false;
+      if (intervalId) { clearInterval(intervalId); intervalId = null; }
+      scoreText.textContent = `${score} / ${QUESTIONS.length}`;
+      statusMsg.textContent = locked ? i18n[lang].locked : i18n[lang].allDone;
+      btnExport.disabled = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      render();
+    }
+
+    function autoSubmit() {
+      if (!submitted) handleSubmit(true);
+    }
+
+    function exportCSV() {
+      const rows = [
+        ["Candidate Name", document.getElementById("name").value],
+        ["Student ID", document.getElementById("studentId").value],
+        ["School", document.getElementById("school").value],
+        ["Score", `${score}/${QUESTIONS.length}`],
+        [],
+        ["Q#", "Your Answer", "Correct Answer", "Result", "Explanation"]
+      ];
+      for (const q of QUESTIONS) {
+        const ya = answers[q.id] || "";
+        const ca = q.answer;
+        const ok = ya === ca ? "Correct" : (ya ? "Incorrect" : "Not answered");
+        rows.push([`Q${q.id}`, ya, ca, ok, q.explanation]);
+      }
+      const csv = rows.map(r => r.map(x => `"${String(x).replaceAll('"','""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `DependentClauses_Exam_Result_${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function render() {
+      // Pagination slice
+      const start = page * perPage;
+      const slice = QUESTIONS.slice(start, start + perPage);
+      pageNow.textContent = page + 1;
+      // Buttons
+      btnPrev.disabled = page === 0;
+      btnNext.disabled = page >= Math.ceil(QUESTIONS.length / perPage) - 1;
+
+      // Progress
+      const answeredCount = Object.keys(answers).filter(k => answers[k] !== undefined && answers[k] !== "").length;
+      answeredCountEl.textContent = answeredCount;
+      const pct = (answeredCount / QUESTIONS.length) * 100;
+      progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+      // Render questions
+      qsContainer.innerHTML = "";
+      const t = i18n[lang];
+      for (const q of slice) {
+        const card = document.createElement("article");
+        card.className = "bg-white rounded-2xl card p-5 mb-5 border border-gray-100";
+        const statusPillColor =
+          submitted ? (answers[q.id] === q.answer ? "bg-green-100 text-green-700" : (answers[q.id] ? "bg-red-100 text-red-700" : "bg-gray-100 text-gray-700")) : "bg-gray-100 text-gray-700";
+        const statusText = submitted ? (answers[q.id] === q.answer ? t.correct : (answers[q.id] ? t.incorrect : t.notAnswered)) : `${t.section} ${q.section}`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700">${t.section} ${q.section}</span>
+              <span class="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">Q${q.id}</span>
+            </div>
+            <span class="px-2 py-1 rounded-full text-xs font-medium ${statusPillColor}">${statusText}</span>
+          </div>
+          <h3 class="mt-3 font-semibold leading-relaxed">${q.stem}</h3>
+          <div class="mt-4" id="qinput-${q.id}"></div>
+          <div class="mt-4 border-t pt-4 text-sm ${submitted ? "" : "hidden"}" id="qfb-${q.id}">
+            <div class="grid md:grid-cols-3 gap-3">
+              <div><span class="font-medium">${t.yourAnswer}:</span> <span id="ya-${q.id}">—</span></div>
+              <div><span class="font-medium">${t.correctAnswer}:</span> <span id="ca-${q.id}">${q.answer}</span></div>
+              <div><span class="font-medium">${t.explanation}:</span> <span>${q.explanation}</span></div>
+            </div>
+          </div>
+        `;
+        qsContainer.appendChild(card);
+
+        const holder = card.querySelector(`#qinput-${q.id}`);
+        if (q.type === "mcq") {
+          const grid = document.createElement("div");
+          grid.className = "grid gap-2";
+          q.options.forEach((opt, idx) => {
+            const val = String.fromCharCode(65 + idx); // A-D
+            const id = `q${q.id}-${val}`;
+            const label = document.createElement("label");
+            label.setAttribute("for", id);
+            label.className = `flex items-start gap-2 p-2 rounded-lg border ${answers[q.id] === val ? "border-indigo-500 bg-indigo-50" : "border-gray-200"} ${(submitted || mode === "review") ? "opacity-70" : ""}`;
+            label.innerHTML = `
+              <input type="radio" id="${id}" name="q-${q.id}" value="${val}" class="mt-1" ${(answers[q.id] === val) ? "checked" : ""} ${(submitted || mode === "review") ? "disabled" : ""} />
+              <span>${opt}</span>
+            `;
+            label.addEventListener("change", (e) => {
+              answers[q.id] = val;
+              render();
+            });
+            grid.appendChild(label);
+          });
+          holder.appendChild(grid);
+        } else if (q.type === "match") {
+          const p = document.createElement("p");
+          p.className = "text-gray-700";
+          p.textContent = q.matchPrompt || "Choose the function of the bold clause:";
+          const select = document.createElement("select");
+          select.className = "w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-400 max-w-lg";
+          select.innerHTML = `<option value="">— Select —</option>` + q.options.map(op => `<option value="${op}">${op}</option>`).join("");
+          select.value = answers[q.id] || "";
+          select.disabled = submitted || mode === "review";
+          select.addEventListener("change", (e) => {
+            answers[q.id] = e.target.value;
+            render();
+          });
+          holder.appendChild(p);
+          holder.appendChild(select);
+        }
+
+        // Feedback
+        const ya = card.querySelector(`#ya-${q.id}`);
+        if (ya) ya.textContent = answers[q.id] || "—";
+      }
+
+      // Enable/disable submit
+      const answeredCount2 = Object.keys(answers).filter(k => answers[k] !== undefined && answers[k] !== "").length;
+      const canSubmit = (mode !== "exam") || (answeredCount2 === QUESTIONS.length);
+      btnSubmit.disabled = submitted || locked || !canSubmit;
+    }
+
+    // Pagination events
+    btnPrev.addEventListener("click", () => { page = Math.max(0, page - 1); render(); });
+    btnNext.addEventListener("click", () => { page = Math.min(Math.ceil(QUESTIONS.length / perPage) - 1, page + 1); render(); });
+
+    // Mode buttons
+    btnModeExam.addEventListener("click", () => {
+      mode = "exam";
+      btnModeExam.className = "px-3 py-1 rounded-full text-sm bg-indigo-600 text-white";
+      btnModePractice.className = "px-3 py-1 rounded-full text-sm bg-gray-100";
+      btnModeReview.className = "px-3 py-1 rounded-full text-sm bg-gray-100";
+      render();
+    });
+    btnModePractice.addEventListener("click", () => {
+      mode = "practice";
+      btnModeExam.className = "px-3 py-1 rounded-full text-sm bg-gray-100";
+      btnModePractice.className = "px-3 py-1 rounded-full text-sm bg-indigo-600 text-white";
+      btnModeReview.className = "px-3 py-1 rounded-full text-sm bg-gray-100";
+      render();
+    });
+    btnModeReview.addEventListener("click", () => {
+      mode = "review";
+      btnModeExam.className = "px-3 py-1 rounded-full text-sm bg-gray-100";
+      btnModePractice.className = "px-3 py-1 rounded-full text-sm bg-gray-100";
+      btnModeReview.className = "px-3 py-1 rounded-full text-sm bg-indigo-600 text-white";
+      render();
+    });
+
+    // Timer buttons
+    btnStart.addEventListener("click", startTimer);
+    btnPause.addEventListener("click", pauseTimer);
+    btnReset.addEventListener("click", resetAll);
+
+    // Submit
+    btnSubmit.addEventListener("click", () => handleSubmit(false));
+    btnExport.addEventListener("click", exportCSV);
+    btnPrint.addEventListener("click", () => window.print());
+
+    // Language switch
+    langSelect.addEventListener("change", (e) => { lang = e.target.value; applyLang(); });
+
+    // Initialize
+    setRemainingFromMinutes();
+    updateTimerLabels();
+    applyLang();
+  </script>
+</body>
+</html>
